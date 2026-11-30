@@ -1,0 +1,42 @@
+# ============================================================
+#  Jev karar katmani ayarlari
+#  Kod degistirmeden burayi duzenleyerek sistemi sekillendir.
+# ============================================================
+
+model: jev-latest
+
+# 1) Gelen mesaj hangi niyete giriyor?  (Choice primitive)
+#    Anahtar = niyet adi, deger = Jev'e verilen aciklama
+intents:
+  satis:    "yeni musteri; fiyat, teklif, urun/hizmet sorusu, ilgi bildirimi"
+  destek:   "mevcut musteri; siparis veya urun sorunu, nasil yapilir sorusu"
+  iptal:    "iptal, iade veya para iadesi talebi"
+  randevu:  "randevu alma, erteleme veya iptal etme"
+  spam:     "alakasiz mesaj, reklam, otomatik gonderim"
+
+# 2) Her niyet nereye gitsin?
+#    target bicimi serbest; senin uygulaman bunu okuyup ilgili yola sokar.
+#    ornek: llm:claude, llm:codex, skill:<ad>, tool:<ad>, human, drop
+handlers:
+  satis:   { target: "llm:claude",        note: "teklif metnini buyuk model yazsin" }
+  destek:  { target: "skill:destek_sss",  note: "hazir SSS akisi yeterli" }
+  iptal:   { target: "human",             note: "iade yetkisi insanda" }
+  randevu: { target: "tool:takvim",       note: "takvim aracina bagla" }
+  spam:    { target: "drop",              note: "cevap verme" }
+
+# 3) Esik degerleri — kontrolun tamami burada
+thresholds:
+  # Niyet guveni bunun altindaysa karar uygulanmaz, escalate_to'ya gider
+  intent_confidence: 0.70
+  # Aciliyet olasiligi bunun ustundeyse mesaj "acil" isaretlenir
+  urgency: 0.75
+  # Risk skoru (0=dusuk, 1=orta, 2=yuksek) bunun ustundeyse insan onayi istenir
+  risk: 1.50
+  # Geri alinamaz islem olasiligi bunun ustundeyse insan onayi istenir
+  irreversible: 0.60
+
+# 4) Guven dusuk kaldiginda ne olsun?
+escalate_to: "llm:claude"
+
+# 5) Risk/geri alinamazlik tetiklendiginde ne olsun?
+human_gate_to: "human"
